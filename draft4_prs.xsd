@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+  Pet Rodent Schema (PRS)
+  Version: 1.0 (Final)
+  Namespace: http://example.org/prs/terms/
+
+  PURPOSE:
+  This schema provides structured metadata for pet rodent species,
+  enabling consistent comparison of care-relevant attributes such as
+  lifespan, diet, social requirements, habitat climate, and legal
+  ownership status. It is intended for use in pet care databases,
+  educational platforms, and digital reference tools.
+
+  DESIGN APPROACH:
+  The schema reuses two established standards where applicable:
+  Dublin Core Elements 1.1 (dc:) for general descriptive metadata,
+  and Darwin Core (dwc:) for biological taxonomy. Care-specific
+  attributes not covered by either standard are defined as custom
+  prs: elements. Darwin Core terms were redefined as local elements
+  rather than imported directly, because Darwin Core is RDF-based
+  and its terms are not globally declared in an XSD-importable form.
+  Original Darwin Core URIs are preserved in xs:documentation
+  annotations for semantic attribution.
+
+  ELEMENT SUMMARY:
+  - dc:identifier      : unique record key
+  - dc:title           : common name (human-readable label)
+  - dc:description     : free-text narrative for human readers
+  - dc:subject         : repeatable keyword tags
+  - prs:scientificName : binomial name (based on dwc:scientificName)
+  - prs:family         : taxonomic family (based on dwc:family)
+  - prs:lifespan       : captive lifespan range in years
+  - prs:dietType       : dietary category (controlled vocabulary)
+  - prs:socialNeed     : housing requirement (repeatable)
+  - prs:habitatClimate : native climate type (replaces tempRange)
+  - prs:legalStatus    : ownership legality (repeatable by jurisdiction)
+
+  AI assistance: The initial XSD draft was written independently, then
+  reviewed against the course checklist using Claude (Anthropic) to identify
+  any missing or incorrect elements. Revisions were made based on that
+  feedback. When a Darwin Core import error occurred — specifically that
+  dwc:scientificName and dwc:family could not be resolved via ref= because
+  Darwin Core is RDF-based and its terms are not globally declared in an
+  XSD-importable form — Claude was consulted for an explanation of the
+  cause. Based on that advice, the two elements were manually redefined as
+  local elements within the prs: namespace, with xs:documentation annotations
+  citing the original Darwin Core URIs to preserve the semantic attribution.
+  Claude was also used to proofread and refine English phrasing in comments
+  and documentation annotations throughout the file.
+-->
+
+<xs:schema
+  xmlns:xs="http://www.w3.org/2001/XMLSchema"
+  xmlns:prs="http://example.org/prs/terms/"
+  xmlns:dc="http://purl.org/dc/elements/1.1/"
+  xmlns:dwc="http://rs.tdwg.org/dwc/terms/"
+  xmlns="http://example.org/prs/terms/"
+  targetNamespace="http://example.org/prs/terms/"
+  elementFormDefault="qualified">
+
+  <xs:import
+    namespace="http://purl.org/dc/elements/1.1/"
+    schemaLocation="https://www.dublincore.org/schemas/xmls/qdc/dc.xsd"/>
+
+
+  <!-- Root element: one record per rodent species -->
+  <xs:element name="rodentRecord">
+    <xs:annotation>
+      <xs:documentation>
+        Root element for a single pet rodent species record in the PRS schema.
+        Each record describes one species and must contain all mandatory elements
+        in the order defined by this schema.
+      </xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+
+        <!--
+          dc:identifier: Unique alphanumeric record key.
+          Recommended format: PRS-[3-letter genus abbreviation]-[4-digit number]
+          (e.g., PRS-MES-0001 for Syrian Hamster, PRS-CHI-0006 for Chinchilla).
+          Must remain stable and must not be reused even if a record is deleted.
+          Source: http://purl.org/dc/elements/1.1/identifier
+        -->
+        <xs:element ref="dc:identifier" minOccurs="1" maxOccurs="1"/>
+
+        <!--
+          dc:title: The most widely recognized English common name for the species
+          (e.g., 'Syrian Hamster', 'Chinchilla'). Title case. Not enumerated because
+          the schema is designed to accommodate any rodent species beyond the current
+          10 test objects. Common names may vary by region; record the most standard
+          English name.
+          Source: http://purl.org/dc/elements/1.1/title
+        -->
+        <xs:element ref="dc:title" minOccurs="1" maxOccurs="1"/>
+
+        <!--
+          dc:description: Free-text narrative for human readers. Should include
+          behavioral traits, origin context, popularity as a pet, and any
+          distinguishing characteristics. Not intended for machine processing;
+          structured care data belongs in dedicated prs: elements. Optional —
+          not all records require a narrative, but it is recommended for
+          species with notable care complexities.
+          Source: http://purl.org/dc/elements/1.1/description
+        -->
+        <xs:element ref="dc:description" minOccurs="0" maxOccurs="1"/>
+
+        <!--
+          dc:subject: Repeatable keyword tags describing key characteristics
+          relevant to pet care (e.g., nocturnal, solitary, burrowing, heat-sensitive).
+          Multiple tags per record are encouraged. Terms should align with the
+          PRS Subject Vocabulary defined in the schema documentation.
+          Source: http://purl.org/dc/elements/1.1/subject
+        -->
+        <xs:element ref="dc:subject" minOccurs="0" maxOccurs="unbounded"/>
+
+        <xs:element name="scientificName" type="xs:string" minOccurs="1" maxOccurs="1">
+          <xs:annotation>
+            <xs:documentation>
+              Full binomial scientific name of the species (genus + specific epithet),
+              following Linnaean nomenclature. Genus capitalized, epithet lowercase
+              (e.g., Mesocricetus auratus). Taxonomy should follow ITIS or Catalogue
+              of Life for the most current accepted names. Critical for distinguishing
+              species that may share a common name.
+              Semantically equivalent to dwc:scientificName
+              (http://rs.tdwg.org/dwc/terms/scientificName); redefined as a local
+              prs: element because Darwin Core is RDF-based and cannot be directly
+              imported into XSD.
+            </xs:documentation>
+          </xs:annotation>
+        </xs:element>
+
+        <!--
+          Not enumerated: family names are open-ended as the schema may expand
+          beyond the current 10 test objects. Users should refer to ITIS or
+          Catalogue of Life for authoritative family names.
+        -->
+        <xs:element name="family" type="xs:string" minOccurs="1" maxOccurs="1">
+          <xs:annotation>
+            <xs:documentation>
+              Taxonomic family name under Linnaean biological classification.
+              Always capitalized (e.g., Cricetidae, Chinchillidae). Not enumerated
+              because the schema is intended to accommodate any rodent species;
+              family names are open-ended. Useful for grouping related species in
+              comparative care research. All 10 current test objects belong to
+              the order Rodentia.
+              Semantically equivalent to dwc:family
+              (http://rs.tdwg.org/dwc/terms/family); redefined as a local prs:
+              element because Darwin Core is RDF-based and cannot be directly
+              imported into XSD.
+            </xs:documentation>
+          </xs:annotation>
+        </xs:element>
+
+        <xs:element name="lifespan" minOccurs="1" maxOccurs="1">
+          <xs:annotation>
+            <xs:documentation>
+              Expected lifespan range under typical captive care conditions, in years.
+              Format: '[min]–[max] years' (e.g., '2–3 years', '8–15 years').
+              An en-dash (–) is required between values; a hyphen (-) will fail
+              validation. Min and max are embedded in a single string rather than
+              split into sub-elements to prioritize human readability. Values should
+              be sourced from peer-reviewed veterinary literature where possible.
+            </xs:documentation>
+          </xs:annotation>
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="[0-9]+–[0-9]+ years"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:element>
+
+        <xs:element name="dietType" minOccurs="1" maxOccurs="1">
+          <xs:annotation>
+            <xs:documentation>
+              Primary dietary classification based on the species' natural feeding
+              strategy in the wild, used as a basis for captive feeding guidance.
+              Controlled vocabulary: omnivore (consumes both plant and animal matter),
+              herbivore (consumes primarily plant matter such as hay and vegetables),
+              granivore (consumes primarily seeds and grains). For species with notable
+              dietary restrictions or health vulnerabilities (e.g., Guinea Pig's
+              Vitamin C dependency, Degu's diabetes susceptibility), additional
+              detail should be captured in dc:description.
+            </xs:documentation>
+          </xs:annotation>
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="omnivore"/>
+              <xs:enumeration value="herbivore"/>
+              <xs:enumeration value="granivore"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:element>
+
+        <!--
+          Repeatable: some species tolerate more than one housing arrangement
+          (e.g., can be kept either paired or in a group). Use multiple
+          socialNeed elements to record all valid arrangements for such species.
+        -->
+        <xs:element name="socialNeed" minOccurs="1" maxOccurs="unbounded">
+          <xs:annotation>
+            <xs:documentation>
+              Level of conspecific (same-species) social interaction required for
+              psychological well-being in captivity. Controlled vocabulary: solitary
+              (must be housed alone; cohabitation causes aggression, injury, or death),
+              paired (thrives best with exactly one same-species companion; isolation
+              causes stress), group (requires or strongly benefits from housing of 3
+              or more conspecifics). Repeatable because some species tolerate more
+              than one housing arrangement. Mismatching social needs is one of the
+              most common welfare errors in rodent care — Syrian Hamsters are strictly
+              solitary and will fight to the death if housed together.
+            </xs:documentation>
+          </xs:annotation>
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="solitary"/>
+              <xs:enumeration value="paired"/>
+              <xs:enumeration value="group"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:element>
+
+        <!--
+          Replaces earlier prs:tempRange. Climate type is more stable and
+          easier to source reliably than specific temperature ranges, which
+          vary across subspecies and are difficult to verify.
+          Not enumerated: rodent habitats span all global climate types.
+          Values should follow Köppen classification where possible.
+        -->
+        <xs:element name="habitatClimate" minOccurs="1" maxOccurs="unbounded">
+          <xs:annotation>
+            <xs:documentation>
+              Native wild habitat climate type(s) of the species, describing the
+              environmental conditions it is adapted to. Used as a basis for
+              understanding housing environment needs in captivity. Free text;
+              values should follow Köppen climate classification where possible
+              (e.g., arid, alpine, temperate, semi-arid). Repeatable for
+              wide-ranging species that span multiple climate zones.
+              Replaces the earlier prs:tempRange element; specific temperature
+              ranges were removed because they are difficult to source reliably
+              and vary across subspecies.
+            </xs:documentation>
+          </xs:annotation>
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:minLength value="1"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:element>
+
+        <!--
+          Repeatable: legal status varies by jurisdiction. Use multiple
+          legalStatus elements when recording status for more than one region.
+        -->
+        <xs:element name="legalStatus" minOccurs="1" maxOccurs="unbounded">
+          <xs:annotation>
+            <xs:documentation>
+              Legal status of private ownership of this species. Jurisdiction-dependent;
+              repeat this element for multiple jurisdictions if needed. Controlled
+              vocabulary: unrestricted (legal to own in most jurisdictions without
+              special permit), restricted (legal only in some jurisdictions or requires
+              a permit or license), prohibited (banned from private ownership in most
+              or all jurisdictions due to public health, ecological, or conservation
+              concerns). Legal status should be verified against current national
+              wildlife protection and public health regulations. Example: Prairie Dogs
+              (Cynomys ludovicianus) are banned in several US states and EU countries
+              due to monkeypox transmission risk.
+            </xs:documentation>
+          </xs:annotation>
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="unrestricted"/>
+              <xs:enumeration value="restricted"/>
+              <xs:enumeration value="prohibited"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:element>
+
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>
